@@ -170,3 +170,42 @@ func TestReserveReplayedOrderIDFailsOnTheOrderPutAndKeepsStock(t *testing.T) {
 		t.Errorf("Stock = %s after a replay, want 4", stock)
 	}
 }
+
+// the api relies on a sold out product cancelling on the stock update (reason 0) and not the order put
+func TestReserveWithNoStockFailsOnTheStockUpdateAndWritesNoOrder(t *testing.T) {
+	ctx := context.Background()
+	db, productsTable, ordersTable := setupLocalDB(ctx, t)
+	_, err := db.PutItem(ctx, &dynamodb.PutItemInput{
+		TableName: aws.String(productsTable),
+		Item: map[string]types.AttributeValue{
+			"productId": &types.AttributeValueMemberS{Value: "FLASH-TV-001"},
+			"stock":     &types.AttributeValueMemberN{Value: "0"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Could not seed stock: %v", err)
+	}
+
+	err = Reserve(ctx, db, productsTable, ordersTable, Order{OrderID: "ORDER-LATE", ProductID: "FLASH-TV-001", Qty: 1})
+	var tce *types.TransactionCanceledException
+	if !errors.As(err, &tce) || len(tce.CancellationReasons) != 2 {
+		t.Fatalf("Expected a cancelled transaction with 2 reasons, got %v", err)
+	}
+	if code := aws.ToString(tce.CancellationReasons[0].Code); code != "ConditionalCheckFailed" {
+		t.Errorf("Stock update reason = %q, want ConditionalCheckFailed", code)
+	}
+	if code := aws.ToString(tce.CancellationReasons[1].Code); code == "ConditionalCheckFailed" {
+		t.Errorf("Order put reason = %q, which the API would report as a replay", code)
+	}
+
+	result, err := db.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: aws.String(ordersTable),
+		Key:       map[string]types.AttributeValue{"orderId": &types.AttributeValueMemberS{Value: "ORDER-LATE"}},
+	})
+	if err != nil {
+		t.Fatalf("Could not read orders: %v", err)
+	}
+	if result.Item != nil {
+		t.Errorf("A sold out reserve wrote an order: %v", result.Item)
+	}
+}
