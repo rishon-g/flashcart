@@ -19,10 +19,13 @@ import (
 // names get a unique suffix so the test can run again on the same instance
 func setupLocalDB(ctx context.Context, t *testing.T) (*dynamodb.Client, string, string) {
 	// dynamodb local on port 8000
-	cfg, _ := config.LoadDefaultConfig(ctx,
+	cfg, err := config.LoadDefaultConfig(ctx,
 		config.WithRegion("us-east-1"),
 		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider("dummy", "dummy", "")),
 	)
+	if err != nil {
+		t.Fatalf("Could not load AWS config: %v", err)
+	}
 	db := dynamodb.NewFromConfig(cfg, func(o *dynamodb.Options) {
 		o.BaseEndpoint = aws.String("http://localhost:8000")
 	})
@@ -32,7 +35,7 @@ func setupLocalDB(ctx context.Context, t *testing.T) (*dynamodb.Client, string, 
 	ordersTable := fmt.Sprintf("Orders-Test-%d", suffix)
 
 	// products table
-	_, err := db.CreateTable(ctx, &dynamodb.CreateTableInput{
+	_, err = db.CreateTable(ctx, &dynamodb.CreateTableInput{
 		TableName: aws.String(productsTable),
 		KeySchema: []types.KeySchemaElement{{AttributeName: aws.String("productId"), KeyType: types.KeyTypeHash}},
 		AttributeDefinitions: []types.AttributeDefinition{{AttributeName: aws.String("productId"), AttributeType: types.ScalarAttributeTypeS}},
