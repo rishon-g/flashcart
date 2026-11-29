@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -127,5 +128,45 @@ func TestOversellPrevention(t *testing.T) {
 	finalStock := result.Item["stock"].(*types.AttributeValueMemberN).Value
 	if finalStock != "0" {
 		t.Errorf("FATAL: Expected database stock to be 0, but it is %s", finalStock)
+	}
+}
+// the api relies on a replayed order id cancelling the transaction on the order put (reason 1)
+func TestReserveReplayedOrderIDFailsOnTheOrderPutAndKeepsStock(t *testing.T) {
+	ctx := context.Background()
+	db, productsTable, ordersTable := setupLocalDB(ctx, t)
+	_, err := db.PutItem(ctx, &dynamodb.PutItemInput{
+		TableName: aws.String(productsTable),
+		Item: map[string]types.AttributeValue{
+			"productId": &types.AttributeValueMemberS{Value: "FLASH-TV-001"},
+			"stock":     &types.AttributeValueMemberN{Value: "5"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Could not seed stock: %v", err)
+	}
+
+	order := Order{OrderID: "ORDER-REPLAY", ProductID: "FLASH-TV-001", Qty: 1}
+	if err := Reserve(ctx, db, productsTable, ordersTable, order); err != nil {
+		t.Fatalf("First reserve failed: %v", err)
+	}
+
+	err = Reserve(ctx, db, productsTable, ordersTable, order)
+	var tce *types.TransactionCanceledException
+	if !errors.As(err, &tce) || len(tce.CancellationReasons) != 2 {
+		t.Fatalf("Expected a cancelled transaction with 2 reasons, got %v", err)
+	}
+	if code := aws.ToString(tce.CancellationReasons[1].Code); code != "ConditionalCheckFailed" {
+		t.Errorf("Order put reason = %q, want ConditionalCheckFailed", code)
+	}
+
+	result, err := db.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: aws.String(productsTable),
+		Key:       map[string]types.AttributeValue{"productId": &types.AttributeValueMemberS{Value: "FLASH-TV-001"}},
+	})
+	if err != nil {
+		t.Fatalf("Could not read stock: %v", err)
+	}
+	if stock := result.Item["stock"].(*types.AttributeValueMemberN).Value; stock != "4" {
+		t.Errorf("Stock = %s after a replay, want 4", stock)
 	}
 }
