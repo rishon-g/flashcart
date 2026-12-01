@@ -58,6 +58,10 @@ func main() {
 	if len(queues.QueueUrls) == 0 {
 		fail("could not find the dead-letter queue in this account/region")
 	}
+	if len(queues.QueueUrls) > 1 {
+		// auditing an arbitrary one could pass while the real DLQ holds messages
+		fail("found %d queues starting with InfraStack-OrderDLQ, expected one: %v", len(queues.QueueUrls), queues.QueueUrls)
+	}
 	dlqUrl := queues.QueueUrls[0]
 
 	// count orders by status
