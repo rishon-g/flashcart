@@ -13,7 +13,7 @@ import (
 type Order struct {
 	OrderID   string
 	ProductID string
-	Qty       int
+	Qty       int // not used yet: Reserve always takes exactly 1 unit
 }
 
 // takes stock and creates the order in one transaction
