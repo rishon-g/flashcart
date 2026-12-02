@@ -229,3 +229,13 @@ test('Website deploy invalidates every CloudFront path so a new dashboard is ser
     DistributionPaths: ['/*'],
   });
 });
+
+test('Dashboard graphs the metrics the Lambdas emit under the FlashCart namespace', () => {
+  const dashboards = Object.values(template.findResources('AWS::CloudWatch::Dashboard'));
+  expect(dashboards).toHaveLength(1);
+  const body = JSON.stringify(dashboards[0].Properties.DashboardBody);
+  // names must match the logEMFMetric calls in backend/cmd/api and backend/cmd/worker
+  for (const metric of ['OrdersPlaced', 'PaymentFailures', 'SoldOutRejections']) {
+    expect(body).toContain(`[\\"FlashCart\\",\\"${metric}\\"`);
+  }
+});
