@@ -43,8 +43,19 @@ func main() {
 			fail("listing tables: %v", err)
 		}
 		for _, t := range page.TableNames {
-			if strings.Contains(t, "ProductsTable") { productsTable = t }
-			if strings.Contains(t, "OrdersTable") { ordersTable = t }
+			// like the DLQ check below, refuse to guess when another deploy left a second match
+			if strings.Contains(t, "ProductsTable") {
+				if productsTable != "" {
+					fail("found more than one ProductsTable (%s and %s), expected one", productsTable, t)
+				}
+				productsTable = t
+			}
+			if strings.Contains(t, "OrdersTable") {
+				if ordersTable != "" {
+					fail("found more than one OrdersTable (%s and %s), expected one", ordersTable, t)
+				}
+				ordersTable = t
+			}
 		}
 	}
 	if productsTable == "" || ordersTable == "" {
