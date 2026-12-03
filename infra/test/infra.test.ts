@@ -59,6 +59,17 @@ test('API Lambda can read the admin token secret', () => {
   });
 });
 
+test('Only the API Lambda role is granted GetSecretValue on the admin token secret', () => {
+  const readers = Object.values(template.findResources('AWS::IAM::Policy')).filter((policy) =>
+    policy.Properties.PolicyDocument.Statement.some(
+      (s: any) => ([] as string[]).concat(s.Action).includes('secretsmanager:GetSecretValue') &&
+        /^AdminTokenSecret/.test(s.Resource?.Ref ?? ''),
+    ),
+  );
+  expect(readers).toHaveLength(1);
+  expect(readers[0].Properties.Roles).toEqual([{ Ref: expect.stringMatching(/^FlashCartApiLambdaServiceRole/) }]);
+});
+
 test('GitHub deploy role is not an administrator', () => {
   const roles = template.findResources('AWS::IAM::Role', {
     Properties: { Description: 'Role assumed by GitHub Actions to deploy the CDK app' },
