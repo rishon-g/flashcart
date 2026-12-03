@@ -227,6 +227,23 @@ test('Outbox pipe carries the orders table stream to the fulfillment queue, not 
   });
 });
 
+test('Outbox pipe runs as a role that may send to the fulfillment queue', () => {
+  template.hasResourceProperties('AWS::Pipes::Pipe', {
+    RoleArn: { 'Fn::GetAtt': [Match.stringLikeRegexp('^PipeRole'), 'Arn'] },
+  });
+  template.hasResourceProperties('AWS::IAM::Policy', {
+    Roles: [{ Ref: Match.stringLikeRegexp('^PipeRole') }],
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Action: Match.arrayWith(['sqs:SendMessage']),
+          Resource: { 'Fn::GetAtt': [Match.stringLikeRegexp('^FulfillmentQueue'), 'Arn'] },
+        }),
+      ]),
+    },
+  });
+});
+
 test('Only the worker Lambda consumes the fulfillment queue', () => {
   const mappings = Object.values(template.findResources('AWS::Lambda::EventSourceMapping'));
   expect(mappings).toHaveLength(1);
