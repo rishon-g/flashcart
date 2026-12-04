@@ -267,3 +267,17 @@ test('Dashboard graphs the metrics the Lambdas emit under the FlashCart namespac
     expect(body).toContain(`[\\"FlashCart\\",\\"${metric}\\"`);
   }
 });
+
+test('Worker Lambda role may update both tables, since a refund restocks the product as it fails the order', () => {
+  const policies = Object.entries(template.findResources('AWS::IAM::Policy'))
+    .filter(([id]) => id.startsWith('FlashCartWorkerLambda'));
+  expect(policies).toHaveLength(1);
+  const asList = (x: any): any[] => (Array.isArray(x) ? x : [x]);
+  const statements: any[] = policies[0][1].Properties.PolicyDocument.Statement;
+  for (const table of ['ProductsTable', 'OrdersTable']) {
+    const canUpdate = statements.some((s) =>
+      asList(s.Action).includes('dynamodb:UpdateItem') &&
+      asList(s.Resource).some((r) => r['Fn::GetAtt']?.[0]?.startsWith(table)));
+    expect({ table, canUpdate }).toEqual({ table, canUpdate: true });
+  }
+});
