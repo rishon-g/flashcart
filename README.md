@@ -142,7 +142,7 @@ All responses are JSON with CORS headers. The base URL is the `ApiUrl` stack out
 <details>
 <summary><b>Getting started</b></summary>
 
-**Prerequisites:** an AWS account with credentials configured, Go 1.27+, Node.js 20+, and (optionally) k6 and Docker.
+**Prerequisites:** an AWS account with credentials configured, Go 1.27+, Node.js 20.19+ or 22.12+ (what Vite 8 needs to build the dashboard), and (optionally) k6 and Docker.
 
 CDK uploads the prebuilt `backend/cmd/*/bootstrap` binaries and `web/dist` as they are, so build them before you deploy:
 
