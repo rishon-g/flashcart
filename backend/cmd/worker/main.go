@@ -143,4 +143,8 @@ func logEMFMetric(metricName string, value int) {
 	fmt.Println(emf)
 }
 
-func main() { lambda.Start(handler) }
+func main() {
+	// log JSON to stdout like the API, so CloudWatch Logs Insights can query the fields
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	lambda.Start(handler)
+}
