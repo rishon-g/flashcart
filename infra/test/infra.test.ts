@@ -281,3 +281,13 @@ test('Worker Lambda role may update both tables, since a refund restocks the pro
     expect({ table, canUpdate }).toEqual({ table, canUpdate: true });
   }
 });
+
+test('Dashboard graphs the HTTP API latency at p50 and p99', () => {
+  const dashboards = Object.values(template.findResources('AWS::CloudWatch::Dashboard'));
+  expect(dashboards).toHaveLength(1);
+  const body = JSON.stringify(dashboards[0].Properties.DashboardBody);
+  expect(body).toContain('[\\"AWS/ApiGateway\\",\\"Latency\\",\\"ApiId\\",\\"",{"Ref":"FlashCartHttpApi');
+  for (const stat of ['p50', 'p99']) {
+    expect(body).toContain(`{\\"stat\\":\\"${stat}\\"}`);
+  }
+});
