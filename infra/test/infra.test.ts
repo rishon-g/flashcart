@@ -292,3 +292,10 @@ test('Dashboard graphs the HTTP API latency at p50 and p99', () => {
     expect(body).toContain(`{\\"stat\\":\\"${stat}\\"}`);
   }
 });
+
+test('API Lambda gets 1024 MB, since Lambda scales CPU with memory and it serves the spike', () => {
+  template.hasResourceProperties('AWS::Lambda::Function', {
+    Environment: { Variables: Match.objectLike({ ADMIN_TOKEN_SECRET_ARN: Match.anyValue() }) },
+    MemorySize: 1024,
+  });
+});
