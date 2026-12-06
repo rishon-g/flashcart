@@ -2,8 +2,8 @@ import http from 'k6/http';
 import { check } from 'k6';
 import exec from 'k6/execution';
 
-// set with -e API_URL=...
-const API_URL = __ENV.API_URL; 
+// set with -e API_URL=... (a trailing slash is dropped so paths don't become //orders, which the API 404s)
+const API_URL = (__ENV.API_URL || '').replace(/\/+$/, '');
 // admin token from secrets manager, needed to seed stock
 const ADMIN_TOKEN = __ENV.ADMIN_TOKEN;
 
