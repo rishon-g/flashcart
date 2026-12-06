@@ -55,7 +55,8 @@ test('DLQ alarm notifies the alarm topic', () => {
 
 test('API Lambda can read the admin token secret', () => {
   template.hasResourceProperties('AWS::Lambda::Function', {
-    Environment: { Variables: Match.objectLike({ ADMIN_TOKEN_SECRET_ARN: Match.anyValue() }) },
+    // a secret's Ref is its ARN, so this pins the variable to the stack's own generated token
+    Environment: { Variables: Match.objectLike({ ADMIN_TOKEN_SECRET_ARN: { Ref: Match.stringLikeRegexp('^AdminTokenSecret') } }) },
   });
 });
 
