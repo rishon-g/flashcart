@@ -209,3 +209,30 @@ func TestReserveWithNoStockFailsOnTheStockUpdateAndWritesNoOrder(t *testing.T) {
 		t.Errorf("A sold out reserve wrote an order: %v", result.Item)
 	}
 }
+
+// the worker only moves orders out of PENDING, and the pipe forwards productId from the new image
+func TestReserveWritesAPendingOrderWithItsProductAndCreationTime(t *testing.T) {
+	ctx := context.Background()
+	db, productsTable, ordersTable := setupLocalDB(ctx, t)
+	seed := map[string]types.AttributeValue{"productId": &types.AttributeValueMemberS{Value: "FLASH-TV-001"}, "stock": &types.AttributeValueMemberN{Value: "1"}}
+	if _, err := db.PutItem(ctx, &dynamodb.PutItemInput{TableName: aws.String(productsTable), Item: seed}); err != nil {
+		t.Fatalf("Could not seed stock: %v", err)
+	}
+	if err := Reserve(ctx, db, productsTable, ordersTable, Order{OrderID: "ORDER-NEW", ProductID: "FLASH-TV-001", Qty: 1}); err != nil {
+		t.Fatalf("Reserve failed: %v", err)
+	}
+	key := map[string]types.AttributeValue{"orderId": &types.AttributeValueMemberS{Value: "ORDER-NEW"}}
+	result, err := db.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String(ordersTable), Key: key})
+	if err != nil || result.Item == nil {
+		t.Fatalf("Could not read the new order: %v", err)
+	}
+	status, _ := result.Item["status"].(*types.AttributeValueMemberS)
+	product, _ := result.Item["productId"].(*types.AttributeValueMemberS)
+	createdAt, _ := result.Item["createdAt"].(*types.AttributeValueMemberS)
+	if status == nil || status.Value != "PENDING" || product == nil || product.Value != "FLASH-TV-001" || createdAt == nil {
+		t.Fatalf("order = %v, want status PENDING, productId FLASH-TV-001 and a createdAt", result.Item)
+	}
+	if _, err := time.Parse(time.RFC3339, createdAt.Value); err != nil {
+		t.Errorf("createdAt %q is not RFC 3339: %v", createdAt.Value, err)
+	}
+}
