@@ -299,3 +299,10 @@ test('API Lambda gets 1024 MB, since Lambda scales CPU with memory and it serves
     MemorySize: 1024,
   });
 });
+
+test('DLQ alarm watches the dead-letter queue, not the fulfillment queue', () => {
+  template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+    Namespace: 'AWS/SQS',
+    Dimensions: [{ Name: 'QueueName', Value: { 'Fn::GetAtt': [Match.stringLikeRegexp('^OrderDLQ'), 'QueueName'] } }],
+  });
+});
