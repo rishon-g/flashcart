@@ -46,16 +46,17 @@ func TestHandlerReportsMalformedMessagesAsBatchFailures(t *testing.T) {
 		{MessageId: "m-2", Body: `{"dynamodb":{"NewImage":{"orderId":{"S":"o-1"}}}}`},
 		{MessageId: "m-3", Body: `{"dynamodb":{"NewImage":{"productId":{"S":"FLASH-TV-001"}}}}`},
 		{MessageId: "m-4", Body: `{"dynamodb":{"NewImage":{"orderId":{"S":""},"productId":{"S":"FLASH-TV-001"}}}}`},
+		{MessageId: "m-5", Body: `{"dynamodb":{"NewImage":{"orderId":{"S":"o-1"},"productId":{"S":""}}}}`},
 	}}
 
 	resp, err := handler(context.Background(), event)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(resp.BatchItemFailures) != 4 {
-		t.Fatalf("got %d batch failures, want 4", len(resp.BatchItemFailures))
+	if len(resp.BatchItemFailures) != 5 {
+		t.Fatalf("got %d batch failures, want 5", len(resp.BatchItemFailures))
 	}
-	for i, id := range []string{"m-1", "m-2", "m-3", "m-4"} {
+	for i, id := range []string{"m-1", "m-2", "m-3", "m-4", "m-5"} {
 		if got := resp.BatchItemFailures[i].ItemIdentifier; got != id {
 			t.Errorf("failure %d = %q, want %q", i, got, id)
 		}
