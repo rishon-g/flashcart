@@ -306,3 +306,10 @@ test('DLQ alarm watches the dead-letter queue, not the fulfillment queue', () =>
     Dimensions: [{ Name: 'QueueName', Value: { 'Fn::GetAtt': [Match.stringLikeRegexp('^OrderDLQ'), 'QueueName'] } }],
   });
 });
+
+test('GitHub OIDC provider trusts GitHub Actions tokens issued for STS', () => {
+  template.hasResourceProperties('Custom::AWSCDKOpenIdConnectProvider', {
+    Url: 'https://token.actions.githubusercontent.com',
+    ClientIDList: ['sts.amazonaws.com'],
+  });
+});
