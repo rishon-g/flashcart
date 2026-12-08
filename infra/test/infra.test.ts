@@ -313,3 +313,12 @@ test('GitHub OIDC provider trusts GitHub Actions tokens issued for STS', () => {
     ClientIDList: ['sts.amazonaws.com'],
   });
 });
+
+test('Tables and the website bucket are deleted with the stack, the bucket emptied first', () => {
+  for (const type of ['AWS::DynamoDB::Table', 'AWS::S3::Bucket']) {
+    for (const resource of Object.values(template.findResources(type))) {
+      expect(resource.DeletionPolicy).toBe('Delete');
+    }
+  }
+  template.resourceCountIs('Custom::S3AutoDeleteObjects', 1);
+});
