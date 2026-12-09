@@ -322,3 +322,14 @@ test('Tables and the website bucket are deleted with the stack, the bucket empti
   }
   template.resourceCountIs('Custom::S3AutoDeleteObjects', 1);
 });
+
+test('Website bucket lets only the CloudFront origin access identity read objects, never the public', () => {
+  const statements = Object.values(template.findResources('AWS::S3::BucketPolicy'))
+    .flatMap((policy: any) => policy.Properties.PolicyDocument.Statement);
+  const reads = statements.filter((s: any) => [s.Action].flat().includes('s3:GetObject'));
+  expect(reads).toHaveLength(1);
+  expect(reads[0].Principal).toEqual({
+    CanonicalUser: { 'Fn::GetAtt': [expect.stringMatching(/^FlashCartDistributionOrigin/), 'S3CanonicalUserId'] },
+  });
+  expect(statements.filter((s: any) => s.Principal === '*' || s.Principal?.AWS === '*')).toEqual([]);
+});
