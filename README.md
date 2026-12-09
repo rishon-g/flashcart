@@ -128,7 +128,7 @@ A review comparing the code against its documentation turned up several edge cas
 <details>
 <summary><b>API reference</b></summary>
 
-All responses are JSON with CORS headers. The base URL is the `ApiUrl` stack output. Every endpoint returns `500` if DynamoDB returns an error. An `OPTIONS` preflight on any path returns `200`, and any other method or path not listed below returns `404` with `{"error":"Route not found"}`.
+All responses are JSON with CORS headers. The base URL is the `ApiUrl` stack output. Every endpoint returns `500` if DynamoDB returns an error, and the two `GET` endpoints also return `500` for a stored item without a numeric `stock` or string `status`. An `OPTIONS` preflight on any path returns `200`, and any other method or path not listed below returns `404` with `{"error":"Route not found"}`.
 
 | Method | Path | Description |
 | --- | --- | --- |
