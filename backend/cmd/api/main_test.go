@@ -65,6 +65,8 @@ func TestAdminSeedRequiresTheToken(t *testing.T) {
 		"wrong":   {"x-admin-token": "nope"},
 		"prefix":  {"x-admin-token": "s3c"},
 		"longer":  {"x-admin-token": "s3cret!"},
+		"case":    {"x-admin-token": "S3CRET"},
+		"padded":  {"x-admin-token": " s3cret"},
 	} {
 		resp, _ := handler(context.Background(), request("POST", "/admin/products", headers))
 		if resp.StatusCode != 401 {
