@@ -22,6 +22,7 @@ func TestParsePipeMessage(t *testing.T) {
 		wantProduct string
 	}{
 		{"stream record", `{"dynamodb":{"NewImage":{"orderId":{"S":"o-1"},"productId":{"S":"FLASH-TV-001"}}}}`, "o-1", "FLASH-TV-001"},
+		{"full stream record with extra fields", `{"eventName":"INSERT","eventSource":"aws:dynamodb","dynamodb":{"Keys":{"orderId":{"S":"o-1"}},"NewImage":{"orderId":{"S":"o-1"},"productId":{"S":"FLASH-TV-001"},"status":{"S":"PENDING"},"createdAt":{"S":"2026-01-01T00:00:00Z"}},"StreamViewType":"NEW_IMAGE"}}`, "o-1", "FLASH-TV-001"},
 		{"missing product", `{"dynamodb":{"NewImage":{"orderId":{"S":"o-1"}}}}`, "o-1", ""},
 		{"missing order", `{"dynamodb":{"NewImage":{"productId":{"S":"FLASH-TV-001"}}}}`, "", "FLASH-TV-001"},
 		{"numeric order id", `{"dynamodb":{"NewImage":{"orderId":{"N":"1"},"productId":{"S":"FLASH-TV-001"}}}}`, "", "FLASH-TV-001"},
