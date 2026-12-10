@@ -181,6 +181,10 @@ func TestLogEMFMetricEmitsValidEMFJSON(t *testing.T) {
 	if directive["Namespace"] != "FlashCart" {
 		t.Errorf("Namespace = %v, want FlashCart", directive["Namespace"])
 	}
+	// the dashboard graphs these metrics without dimensions, so they must be published with an empty dimension set
+	if dims, _ := directive["Dimensions"].([]any); len(dims) != 1 || len(dims[0].([]any)) != 0 {
+		t.Errorf("Dimensions = %v, want [[]]", directive["Dimensions"])
+	}
 	metrics, _ := directive["Metrics"].([]any)
 	if len(metrics) != 1 || metrics[0].(map[string]any)["Name"] != "OrderCreated" {
 		t.Errorf("Metrics = %v, want one metric named OrderCreated", metrics)
